@@ -13,13 +13,25 @@ class AuthController {
     required AuthRepository auth,
     required ProfileRepository profiles,
     required UnitRepository units,
-  })  : _auth = auth,
-        _profiles = profiles,
-        _units = units;
+  }) : _auth = auth,
+       _profiles = profiles,
+       _units = units;
 
   String? get currentUserId => _auth.currentUserId;
   String? get currentUserEmail => _auth.currentUserEmail;
   bool get isEmailVerified => _auth.isEmailVerified;
+
+  /// Retoma a sessão persistida, se houver, e informa se ela pode ser usada.
+  Future<Result<bool>> restoreSession() async {
+    try {
+      await _auth.restoreSession();
+      return Success(_auth.currentUserId != null && _auth.isEmailVerified);
+    } on AppError catch (e) {
+      return Failure(e);
+    } catch (_) {
+      return const Failure(AuthError('Não foi possível restaurar a sessão'));
+    }
+  }
 
   Future<Result<void>> signIn(String email, String password) async {
     try {
@@ -42,7 +54,9 @@ class AuthController {
       if (uid == null) {
         throw const AuthError('Falha ao criar o usuário');
       }
-      await _profiles.create(Profile(id: uid, name: name, email: email, registry: registry));
+      await _profiles.create(
+        Profile(id: uid, name: name, email: email, registry: registry),
+      );
       await _auth.sendEmailVerification();
       return const Success(null);
     } on AppError catch (e) {

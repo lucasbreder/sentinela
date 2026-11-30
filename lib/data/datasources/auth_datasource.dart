@@ -1,5 +1,5 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:sentinela/core/app_constants.dart';
 import 'package:sentinela/core/app_errors.dart';
 import 'package:sentinela/data/models/profile.dart';
@@ -13,7 +13,16 @@ class FirebaseAuthRepository implements AuthRepository {
   String? get currentUserEmail => FirebaseAuth.instance.currentUser?.email;
 
   @override
-  bool get isEmailVerified => FirebaseAuth.instance.currentUser?.emailVerified ?? false;
+  bool get isEmailVerified =>
+      FirebaseAuth.instance.currentUser?.emailVerified ?? false;
+
+  @override
+  Future<void> restoreSession() async {
+    await FirebaseAuth.instance.authStateChanges().first.timeout(
+      const Duration(seconds: 10),
+      onTimeout: () => FirebaseAuth.instance.currentUser,
+    );
+  }
 
   @override
   Future<void> signIn(String email, String password) async {
@@ -112,6 +121,9 @@ class FirebaseProfileRepository implements ProfileRepository {
 
   @override
   Future<void> create(Profile profile) async {
-    await _db.collection(AppCollections.profiles).doc(profile.id).set(profile.toMap());
+    await _db
+        .collection(AppCollections.profiles)
+        .doc(profile.id)
+        .set(profile.toMap());
   }
 }

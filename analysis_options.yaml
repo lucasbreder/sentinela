@@ -31,7 +31,6 @@ linter:
     - prefer_single_quotes
     - require_trailing_commas
     - sort_child_properties_last
-    - strict_raw_type
     - unawaited_futures
     - unnecessary_lambdas
     - use_super_parameters

@@ -18,7 +18,9 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => splash_overlay.removeSplashOverlay());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => splash_overlay.removeSplashOverlay(),
+    );
     unawaited(_initialize());
   }
 
@@ -28,8 +30,13 @@ class _SplashScreenState extends State<SplashScreen> {
     );
     ServiceLocator.instance.init();
 
+    final session = await ServiceLocator.instance.auth.restoreSession();
     if (!mounted) return;
-    unawaited(Navigator.pushReplacementNamed(context, AppRoutes.login));
+    final destination = session.when(
+      success: (hasSession) => hasSession ? AppRoutes.units : AppRoutes.login,
+      failure: (_) => AppRoutes.login,
+    );
+    unawaited(Navigator.pushReplacementNamed(context, destination));
   }
 
   @override
@@ -41,10 +48,7 @@ class _SplashScreenState extends State<SplashScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset(
-                'assets/images/sentinela-icon.png',
-                width: 120,
-              ),
+              Image.asset('assets/images/sentinela-icon.png', width: 120),
               const SizedBox(height: 32),
               const CircularProgressIndicator(color: Colors.white),
             ],

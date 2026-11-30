@@ -16,6 +16,7 @@ class FakeAuthRepository implements AuthRepository {
   String? email;
   AuthError? signInError;
   AuthError? signUpError;
+  Object? restoreSessionError;
   bool reauthenticateShouldFail = false;
   int reauthenticateCalls = 0;
   int deleteAccountCalls = 0;
@@ -29,6 +30,11 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   bool get isEmailVerified => emailVerified;
+
+  @override
+  Future<void> restoreSession() async {
+    if (restoreSessionError != null) throw restoreSessionError!;
+  }
 
   @override
   Future<void> signIn(String email, String password) async {
@@ -93,13 +99,15 @@ class FakeUnitRepository implements UnitRepository {
     final id = 'u-${units.length + 1}';
     final unit = Unit(id: id, name: name);
     units[id] = unit;
-    permissions.add(Permission(
-      id: 'p-${permissions.length + 1}',
-      userId: 'user-1',
-      unitId: id,
-      unitName: name,
-      role: UserRole.owner,
-    ));
+    permissions.add(
+      Permission(
+        id: 'p-${permissions.length + 1}',
+        userId: 'user-1',
+        unitId: id,
+        unitName: name,
+        role: UserRole.owner,
+      ),
+    );
     return unit;
   }
 
@@ -116,11 +124,13 @@ class FakeUnitRepository implements UnitRepository {
     for (final permission in await getMyPermissions()) {
       final unit = units[permission.unitId];
       if (unit == null) {
-        result.add(Unit(
-          id: permission.unitId,
-          name: permission.unitName,
-          ownerId: permission.ownerId,
-        ));
+        result.add(
+          Unit(
+            id: permission.unitId,
+            name: permission.unitName,
+            ownerId: permission.ownerId,
+          ),
+        );
       } else if (!unit.archived) {
         result.add(unit);
       }
@@ -136,18 +146,21 @@ class FakeUnitRepository implements UnitRepository {
       permissions.where((p) => p.isGuest).toList();
 
   @override
-  Future<bool> isOwner(String userId, String unitId) async =>
-      permissions.any((p) => p.userId == userId && p.unitId == unitId && p.isOwner);
+  Future<bool> isOwner(String userId, String unitId) async => permissions.any(
+    (p) => p.userId == userId && p.unitId == unitId && p.isOwner,
+  );
 
   @override
-  Future<bool> isGuest(String userId, String unitId) async =>
-      permissions.any((p) => p.userId == userId && p.unitId == unitId && p.isGuest);
+  Future<bool> isGuest(String userId, String unitId) async => permissions.any(
+    (p) => p.userId == userId && p.unitId == unitId && p.isGuest,
+  );
 
   @override
   Future<bool> isMember(String userId, String unitId) async {
     if (await isOwner(userId, unitId)) return true;
-    final guest = permissions
-        .where((p) => p.userId == userId && p.unitId == unitId && p.isGuest);
+    final guest = permissions.where(
+      (p) => p.userId == userId && p.unitId == unitId && p.isGuest,
+    );
     for (final p in guest) {
       final exp = p.expiresAt;
       if (exp == null || exp.isAfter(DateTime.now())) return true;
@@ -160,17 +173,23 @@ class FakeUnitRepository implements UnitRepository {
       permissions.where((p) => p.unitId == unitId && p.isGuest).toList();
 
   @override
-  Future<void> addGuest(String unitId, String userId, DateTime? expiresAt) async {
+  Future<void> addGuest(
+    String unitId,
+    String userId,
+    DateTime? expiresAt,
+  ) async {
     calls.add('addGuest');
     final unit = units[unitId];
-    permissions.add(Permission(
-      id: 'p-${permissions.length + 1}',
-      userId: userId,
-      unitId: unitId,
-      unitName: unit?.name ?? '',
-      role: UserRole.guest,
-      expiresAt: expiresAt,
-    ));
+    permissions.add(
+      Permission(
+        id: 'p-${permissions.length + 1}',
+        userId: userId,
+        unitId: unitId,
+        unitName: unit?.name ?? '',
+        role: UserRole.guest,
+        expiresAt: expiresAt,
+      ),
+    );
   }
 
   @override
@@ -209,16 +228,22 @@ class FakeUnitRepository implements UnitRepository {
   }
 
   @override
-  Future<void> createInvite(String unitId, String email, DateTime? expiresAt) async {
+  Future<void> createInvite(
+    String unitId,
+    String email,
+    DateTime? expiresAt,
+  ) async {
     calls.add('createInvite');
     final unit = units[unitId];
-    invites.add(Invite(
-      email: email,
-      unitId: unitId,
-      unitName: unit?.name ?? '',
-      ownerId: unit?.ownerId,
-      expiresAt: expiresAt,
-    ));
+    invites.add(
+      Invite(
+        email: email,
+        unitId: unitId,
+        unitName: unit?.name ?? '',
+        ownerId: unit?.ownerId,
+        expiresAt: expiresAt,
+      ),
+    );
   }
 
   @override
@@ -245,13 +270,15 @@ class FakeUnitRepository implements UnitRepository {
       }
     }
     invites.removeWhere((i) => i.unitId == unitId);
-    permissions.add(Permission(
-      id: 'p-${permissions.length + 1}',
-      userId: 'user-1',
-      unitId: unitId,
-      unitName: unitName ?? '',
-      role: UserRole.guest,
-    ));
+    permissions.add(
+      Permission(
+        id: 'p-${permissions.length + 1}',
+        userId: 'user-1',
+        unitId: unitId,
+        unitName: unitName ?? '',
+        role: UserRole.guest,
+      ),
+    );
   }
 
   @override
@@ -281,7 +308,12 @@ class FakeRegistryRepository implements RegistryRepository {
   Future<List<Registry>> report(DateTime date, String unitId) async {
     final ceil = date.add(const Duration(days: 1));
     return registries
-        .where((r) => r.unitId == unitId && r.createdAt.isAfter(date) && r.createdAt.isBefore(ceil))
+        .where(
+          (r) =>
+              r.unitId == unitId &&
+              r.createdAt.isAfter(date) &&
+              r.createdAt.isBefore(ceil),
+        )
         .toList();
   }
 }

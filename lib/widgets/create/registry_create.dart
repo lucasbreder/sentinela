@@ -41,9 +41,9 @@ class _RegistryCreateState extends State<RegistryCreate> {
   }
 
   Future<void> _pickPlateByCamera() async {
-    final plate = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const PlateScannerPage()),
-    );
+    final plate = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const PlateScannerPage()));
     if (plate == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -63,7 +63,10 @@ class _RegistryCreateState extends State<RegistryCreate> {
 
   Future<void> _fillLastDriver(String plate) async {
     if (unitId.isEmpty) return;
-    final Registry? last = await ServiceLocator.instance.registries.lastDriver(plate, unitId);
+    final Registry? last = await ServiceLocator.instance.registries.lastDriver(
+      plate,
+      unitId,
+    );
     if (!mounted) return;
     setState(() {
       if (last != null) {
@@ -125,7 +128,9 @@ class _RegistryCreateState extends State<RegistryCreate> {
 
   void _showSnack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -177,14 +182,17 @@ class _RegistryCreateState extends State<RegistryCreate> {
             controller: licensePlateController,
             showCameraButton: !kIsWeb,
             onCameraTap: _pickPlateByCamera,
+            helperText:
+                'Caso o veículo já tenha se movimentado na sua unidade os dados do último condutor serão automaticamente preenchidos',
             onChanged: (value) {
-              setState(() => licensePlate = value.toUpperCase());
+              setState(() => licensePlate = value);
               if (value.length > 4) {
-                _fillLastDriver(value.toUpperCase());
+                _fillLastDriver(value);
               }
             },
-            validator: (value) =>
-                value == null || value.length < 7 ? 'Digite a placa completa' : null,
+            validator: (value) => value == null || value.length < 7
+                ? 'Digite a placa completa'
+                : null,
           ),
           const SizedBox(height: 16),
           const SecondaryTitle(title: 'Dados do Condutor'),
@@ -220,7 +228,7 @@ class _RegistryCreateState extends State<RegistryCreate> {
               onPressed: _submit,
               child: const Text('Enviar'),
             ),
-          )
+          ),
         ],
       ),
     );
@@ -239,7 +247,9 @@ class _RegistryCreateState extends State<RegistryCreate> {
             width: selected ? 2 : 1,
           ),
           borderRadius: const BorderRadius.all(Radius.circular(6)),
-          color: selected ? Theme.of(context).colorScheme.primary : Colors.transparent,
+          color: selected
+              ? Theme.of(context).colorScheme.primary
+              : Colors.transparent,
         ),
         padding: const EdgeInsets.all(10),
         child: Text(

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (8)
+
+### Correções
+- Sessão mantida ao reabrir o app: usuários autenticados vão direto para as unidades
+- Campo de placa volta a ser um texto único, permitindo sugestões de placas já digitadas no teclado do Android
+
 ## 1.2.0 (7)
 
 ### Correções

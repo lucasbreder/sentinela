@@ -109,4 +109,54 @@ void main() {
       expect(controller.isEmailVerified, isTrue);
     });
   });
+
+  group('restoreSession', () {
+    test('retoma sessão de usuário autenticado e verificado', () async {
+      final result = await controller.restoreSession();
+      result.when(
+        success: (hasSession) => expect(hasSession, isTrue),
+        failure: (_) => fail('não deveria falhar'),
+      );
+    });
+
+    test('não retoma sessão sem usuário autenticado', () async {
+      auth.userId = null;
+      final result = await controller.restoreSession();
+      result.when(
+        success: (hasSession) => expect(hasSession, isFalse),
+        failure: (_) => fail('não deveria falhar'),
+      );
+    });
+
+    test('não retoma sessão com email não verificado', () async {
+      auth.emailVerified = false;
+      final result = await controller.restoreSession();
+      result.when(
+        success: (hasSession) => expect(hasSession, isFalse),
+        failure: (_) => fail('não deveria falhar'),
+      );
+    });
+
+    test('retorna falha quando a restauração lança erro', () async {
+      auth.restoreSessionError = const AuthError('Falha ao restaurar sessão');
+      final result = await controller.restoreSession();
+      result.when(
+        success: (_) => fail('não deveria ter sucesso'),
+        failure: (error) => expect(error.message, 'Falha ao restaurar sessão'),
+      );
+    });
+
+    test(
+      'retorna falha genérica quando a restauração lança exceção inesperada',
+      () async {
+        auth.restoreSessionError = Exception('falha inesperada');
+        final result = await controller.restoreSession();
+        result.when(
+          success: (_) => fail('não deveria ter sucesso'),
+          failure: (error) =>
+              expect(error.message, 'Não foi possível restaurar a sessão'),
+        );
+      },
+    );
+  });
 }
